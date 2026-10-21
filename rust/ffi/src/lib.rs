@@ -288,6 +288,14 @@ mod c {
     }
 
     #[no_mangle]
+    pub extern "C" fn ms_parser_node_html_without(p: *mut Session, id: *const c_char, hidden: *const c_char) -> *mut c_char {
+        match unsafe { p.as_ref() } {
+            Some(s) => guard(|| Ok(out(s.node_html_without(arg(id), arg(hidden)))), std::ptr::null_mut()),
+            None => std::ptr::null_mut(),
+        }
+    }
+
+    #[no_mangle]
     pub extern "C" fn ms_parser_tree(p: *mut Session) -> *mut c_char {
         match unsafe { p.as_ref() } {
             Some(s) => guard(|| Ok(out(s.tree())), std::ptr::null_mut()),
@@ -678,6 +686,13 @@ mod jni {
     pub unsafe extern "system" fn Java_com_morphscreen_core_Native_nodeHtml(env: Env, _: Obj, h: i64, id: Obj) -> Obj {
         let id = text(env, id);
         guard(|| session(h).map(|s| Some(s.node_html(&id))), None).map_or(std::ptr::null_mut(), |o| array(env, &o))
+    }
+
+    #[no_mangle]
+    pub unsafe extern "system" fn Java_com_morphscreen_core_Native_nodeHtmlWithout(env: Env, _: Obj, h: i64, id: Obj, hidden: Obj) -> Obj {
+        let id = text(env, id);
+        let hidden = text(env, hidden);
+        guard(|| session(h).map(|s| Some(s.node_html_without(&id, &hidden))), None).map_or(std::ptr::null_mut(), |o| array(env, &o))
     }
 
     #[no_mangle]

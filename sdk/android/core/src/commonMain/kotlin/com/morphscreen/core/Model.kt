@@ -78,6 +78,9 @@ class Answer(packs: List<String> = emptyList(), custom: List<String> = emptyList
     /** The finished answer as HTML (what a server would send). */
     val html: String get() = session.html()
 
+    /** A node's HTML so far (charts draw from it). */
+    fun nodeHtml(id: String, hidden: List<Int> = emptyList()): String = session.nodeHtml(id, hidden)
+
     override fun close() = session.close()
 
     internal fun apply(ops: List<Op>) {
@@ -125,6 +128,12 @@ expect class Session(packs: List<String> = emptyList(), custom: List<String> = e
 
     /** The finished answer as HTML. */
     fun html(): String
+
+    /**
+     * One node as it appears in the HTML so far: what a chart draws (the core's
+     * own geometry, as on the web), leaving out the series in [hidden].
+     */
+    fun nodeHtml(id: String, hidden: List<Int> = emptyList()): String
 
     /** The verdict as JSON: complete, renderable, n, errs, notes. */
     fun verdict(truncated: Boolean = false, reqs: Int = 0, strict: Boolean = false): String

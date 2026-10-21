@@ -1064,7 +1064,7 @@ struct PackField: View {
         let opts = options(node.attr("options"))
         let matches = text.isEmpty ? [] : opts.filter { $0.localizedCaseInsensitiveContains(text) && $0 != text }.prefix(6)
         return VStack(alignment: .leading, spacing: Tokens.s1) {
-            TextField(node.attr("placeholder") ?? "", text: $text).textFieldStyle(.plain).modifier(FieldStyle())
+            TextField(node.attr("placeholder") ?? "", text: $text).textFieldStyle(.plain).modifier(FieldBox())
                 .onChange(of: text) { set(.text(text)) }
             ForEach(Array(matches), id: \.self) { m in
                 Button { text = m } label: { Text(m).frame(maxWidth: .infinity, alignment: .leading).padding(.vertical, 6).padding(.horizontal, 10) }
@@ -1128,7 +1128,7 @@ struct PackField: View {
 
     private var contact: some View {
         HStack(spacing: Tokens.s2) {
-            TextField("Name, phone or email", text: $text).textFieldStyle(.plain).modifier(FieldStyle())
+            TextField("Name, phone or email", text: $text).textFieldStyle(.plain).modifier(FieldBox())
                 .onChange(of: text) { set(.text(text)) }
             #if os(iOS)
             Button("Contacts") { pickingContact = true }.buttonStyle(Secondary())

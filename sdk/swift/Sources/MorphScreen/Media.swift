@@ -60,7 +60,10 @@ struct Photo: View {
     var body: some View {
         let url = media.url(src, width: width)
         VStack(alignment: .leading, spacing: Tokens.s1) {
-            if let url {
+            if let inline = inlineImage(src) {
+                // An image written into the answer (data:image/...): nothing loads, as on the web.
+                framed(inline.resizable()).clipShape(RoundedRectangle(cornerRadius: Theme.radius)).accessibilityLabel(alt)
+            } else if let url {
                 AsyncImage(url: url) { phase in
                     switch phase {
                     case let .success(image):
@@ -74,7 +77,7 @@ struct Photo: View {
                 .clipShape(RoundedRectangle(cornerRadius: Theme.radius))
                 .accessibilityLabel(alt)
                 if !credit.isEmpty {
-                    inlineText(credit).font(.caption).foregroundColor(Theme.ink3).tint(Theme.ink3).fixedSize(horizontal: false, vertical: true)
+                    inlineText(credit).type(\.caption).foregroundColor(Theme.ink3).tint(Theme.ink3).fixedSize(horizontal: false, vertical: true)
                 }
             } else {
                 tile
@@ -88,7 +91,7 @@ struct Photo: View {
 
     private var tile: some View {
         Text(keepIDs(alt.isEmpty ? "Image" : alt))
-            .font(.footnote)
+            .type(\.footnote)
             .foregroundColor(Theme.ink3)
             .multilineTextAlignment(.center)
             .padding(Tokens.s2)
@@ -99,6 +102,17 @@ struct Photo: View {
             .accessibilityLabel(alt)
             .accessibilityAddTraits(.isImage)
     }
+}
+
+/// A data:image/... URI's picture, decoded here (it loads nothing).
+func inlineImage(_ src: String) -> Image? {
+    guard src.lowercased().hasPrefix("data:image/"), let comma = src.firstIndex(of: ","), src[..<comma].hasSuffix(";base64"),
+          let data = Data(base64Encoded: String(src[src.index(after: comma)...]), options: .ignoreUnknownCharacters) else { return nil }
+    #if canImport(UIKit)
+    return UIImage(data: data).map { Image(uiImage: $0) }
+    #else
+    return NSImage(data: data).map { Image(nsImage: $0) }
+    #endif
 }
 
 /// An icon from the core: its path (M, L, C and Z, absolute or relative, on
@@ -112,74 +126,13 @@ struct IconView: View {
     }
 }
 
+/// A Phosphor icon: its path on a 256 grid.
 struct IconShape: Shape {
     let path: String
 
     func path(in rect: CGRect) -> Path {
-        var p = Path()
-        let k = min(rect.width, rect.height) / 256
-        var nums: [CGFloat] = []
-        var cmd: Character = "M"
-        var cur = CGPoint.zero, start = CGPoint.zero
-        func pt(_ x: CGFloat, _ y: CGFloat, rel: Bool) -> CGPoint { rel ? CGPoint(x: cur.x + x, y: cur.y + y) : CGPoint(x: x, y: y) }
-        func flush() {
-            let rel = cmd.isLowercase
-            switch cmd.lowercased() {
-            case "m":
-                var i = 0
-                while i + 1 < nums.count {
-                    let q = pt(nums[i], nums[i + 1], rel: rel)
-                    if i == 0 { p.move(to: q.scaled(k)); start = q } else { p.addLine(to: q.scaled(k)) }
-                    cur = q
-                    i += 2
-                }
-            case "l":
-                var i = 0
-                while i + 1 < nums.count {
-                    cur = pt(nums[i], nums[i + 1], rel: rel)
-                    p.addLine(to: cur.scaled(k))
-                    i += 2
-                }
-            case "c":
-                var i = 0
-                while i + 5 < nums.count {
-                    let c1 = pt(nums[i], nums[i + 1], rel: rel), c2 = pt(nums[i + 2], nums[i + 3], rel: rel), e = pt(nums[i + 4], nums[i + 5], rel: rel)
-                    p.addCurve(to: e.scaled(k), control1: c1.scaled(k), control2: c2.scaled(k))
-                    cur = e
-                    i += 6
-                }
-            case "z":
-                p.closeSubpath()
-                cur = start
-            default: break
-            }
-            nums.removeAll(keepingCapacity: true)
-        }
-        var number = ""
-        func endNumber() {
-            if let v = Double(number) { nums.append(CGFloat(v)) }
-            number = ""
-        }
-        for ch in path {
-            if ch.isLetter {
-                endNumber()
-                flush()
-                cmd = ch
-            } else if ch == "-" {
-                endNumber()
-                number = "-"
-            } else if ch == " " || ch == "," {
-                endNumber()
-            } else {
-                number.append(ch)
-            }
-        }
-        endNumber()
-        flush()
-        return p
+        SVGShape(d: path, grid: 256).path(in: rect)
     }
 }
 
-private extension CGPoint {
-    func scaled(_ k: CGFloat) -> CGPoint { CGPoint(x: x * k, y: y * k) }
-}
+

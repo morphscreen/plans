@@ -179,6 +179,15 @@ public final class Session {
 
     /// The finished tree as JSON (for tests).
     public var treeJSON: String { takeString(ms_parser_tree(handle)) }
+
+    /// One node as it appears in the HTML, so far: what a chart draws (the
+    /// core's own geometry, as on the web), leaving out the series in `hidden`.
+    func nodeHTML(_ id: String, hidden: [Int] = []) -> String {
+        id.withCString { i in
+            hidden.isEmpty ? takeString(ms_parser_node_html(handle, i))
+                : hidden.map(String.init).joined(separator: ",").withCString { takeString(ms_parser_node_html_without(handle, i, $0)) }
+        }
+    }
 }
 
 /// Inline text (a table cell, a list item) parsed as the core parses content,

@@ -25,6 +25,9 @@ char *ms_parser_take_ops(MsParser *p);
 void ms_parser_allow_images(MsParser *p, const char *origin, const char *hosts);
 char *ms_parser_html(MsParser *p);
 char *ms_parser_node_html(MsParser *p, const char *id);
+/* A chart as ms_parser_node_html draws it, without the series in `hidden`
+   (comma-separated, 0 the first): what the reader switched off in the legend. */
+char *ms_parser_node_html_without(MsParser *p, const char *id, const char *hidden);
 /* The finished tree as JSON, and the validator's verdict as JSON. */
 char *ms_parser_tree(MsParser *p);
 char *ms_parser_verdict(MsParser *p, bool truncated, size_t reqs, bool strict);

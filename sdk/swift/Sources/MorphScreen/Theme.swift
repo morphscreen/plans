@@ -262,7 +262,7 @@ enum Faces {
         defer { lock.unlock() }
         guard !registered else { return }
         registered = true
-        for f in ["IBMPlexSansVar-Roman", "IBMPlexMono-Regular", "IBMPlexMono-SemiBold"] {
+        for f in ["IBMPlexSansVar-Roman", "IBMPlexSansVar-Italic", "IBMPlexMono-Regular", "IBMPlexMono-SemiBold"] {
             if let url = Bundle.module.url(forResource: f, withExtension: "ttf", subdirectory: "Fonts") {
                 CTFontManagerRegisterFontsForURL(url as CFURL, .process, nil)
             }
@@ -467,8 +467,9 @@ public enum Theme {
 
     // Type: each step's face, size and weight, scaling with Dynamic Type.
     public typealias StepKey = KeyPath<ThemeSpec.TypeScale, ThemeSpec.Step>
-    public static func font(_ k: StepKey, weight: Int? = nil) -> Font {
-        let s = current.type[keyPath: k]
+    public static func font(_ k: StepKey, weight: Int? = nil, size: CGFloat? = nil) -> Font {
+        var s = current.type[keyPath: k]
+        if let size { s.size = size }
         return Faces.font(s, weight: weight, families: s.family == .mono ? current.fonts.mono : current.fonts.sans)
     }
     /// The space SwiftUI adds between lines so a step's lines are its line height apart.
@@ -489,9 +490,16 @@ public enum Theme {
 }
 
 extension View {
-    /// A type step all at once: face, size, weight, tracking and line height.
+    /// A text in a type step: face, size, weight, tracking and line height, with
+    /// half the extra leading above and below as CSS puts it, so a single line
+    /// is as tall as on the web.
     func type(_ k: Theme.StepKey, weight: Int? = nil) -> some View {
-        font(Theme.font(k, weight: weight)).tracking(Theme.current.type[keyPath: k].tracking).lineSpacing(Theme.lineSpacing(k))
+        typeScope(k, weight: weight).padding(.vertical, Theme.lineSpacing(k) / 2)
+    }
+
+    /// A type step for everything inside (the leading added only between lines).
+    func typeScope(_ k: Theme.StepKey, weight: Int? = nil) -> some View {
+        font(Theme.font(k, weight: weight)).tracking(Theme.current.type[keyPath: k].tracking).lineSpacing(Theme.lineSpacing(k)).environment(\.morphStep, k)
     }
 
     /// A resting card's shadow (or a lifted one's), from the palette in use.

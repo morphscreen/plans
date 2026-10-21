@@ -161,7 +161,7 @@ struct DeviceField: View {
 
     private var scanField: some View {
         HStack(spacing: Tokens.s2) {
-            TextField("Type the code", text: $code).textFieldStyle(.plain).modifier(FieldStyle())
+            TextField("Type the code", text: $code).textFieldStyle(.plain).modifier(FieldBox())
             #if os(iOS)
             if DataScannerViewController.isSupported && DataScannerViewController.isAvailable {
                 Button("Scan") { scanning = true }.buttonStyle(Secondary())
@@ -195,7 +195,7 @@ struct DeviceField: View {
                 Text(String(format: "%.5f, %.5f (±%.0f m)", loc.coordinate.latitude, loc.coordinate.longitude, loc.horizontalAccuracy))
                     .font(.footnote).monospacedDigit().foregroundColor(Theme.ink3)
             } else {
-                TextField("Or a city or address", text: $place).textFieldStyle(.plain).modifier(FieldStyle())
+                TextField("Or a city or address", text: $place).textFieldStyle(.plain).modifier(FieldBox())
             }
         }
         .onChange(of: locator.location) {

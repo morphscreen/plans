@@ -70,16 +70,18 @@ private func segment(_ s: Span, base: Font) -> Text {
     case let .text(t):
         return Text(keepIDs(t))
     case let .code(t):
-        return Text(keepIDs(t)).font(.system(.callout, design: .monospaced)).foregroundColor(Theme.ink2)
+        return Text(keepIDs(t)).font(Theme.font(\.mono, size: 13)).foregroundColor(Theme.ink2)
     case .lineBreak:
         return Text("\n")
     case .image:
         // Shown under the text, as a photo or its description.
         return Text("")
     case let .link(href, c):
+        // The accent, underlined in a lighter accent (the page's tint makes links the accent).
         var a = AttributedString(plainText(c))
         a.link = URL(string: href)
         a.underlineStyle = .single
+        a.underlineColor = PlatformColor(Theme.accent).withAlphaComponent(0.35)
         return Text(a)
     case let .format(f, c):
         let inner = inlineText(c, base: base)
@@ -88,26 +90,32 @@ private func segment(_ s: Span, base: Font) -> Text {
         case "em": return inner.italic()
         case "s": return inner.strikethrough()
         case "u": return inner.underline()
-        case "small", "sub", "sup": return inner.font(.footnote)
-        case "kbd": return inner.font(.system(.callout, design: .monospaced))
+        case "small", "sub", "sup": return inner.font(Theme.footnote)
+        case "kbd": return inner.font(Theme.font(\.mono, size: 13))
         default: return inner
         }
     case let .element(type, attrs, c):
         let label = plainText(c)
         switch type {
         case "Badge":
+            // A pill in the line: the tone's tint behind the dot and label (a neutral one is outlined
+            // on the web; here its surface tint), a thin space as padding either side.
             let tone = attrs["tone"]?.string
-            let (fg, _) = Theme.tone(tone)
-            let dot = tone == nil || tone == "neutral" ? "" : "● "
-            return Text(dot + label).font(.caption.weight(.semibold)).foregroundColor(fg)
+            let neutral = tone == nil || tone == "neutral"
+            let (fg, bg) = neutral ? (Theme.ink2, Theme.tile) : Theme.tone(tone)
+            var a = AttributedString("\u{2009}" + (neutral ? "" : "\u{25CF}\u{2009}") + keepIDs(label) + "\u{2009}")
+            a.backgroundColor = bg
+            a.foregroundColor = fg
+            a.font = Theme.font(\.caption, weight: 600)
+            return Text("\u{2060}") + Text(a) + Text("\u{2060}")
         case "Button":
-            return Text(label).fontWeight(.semibold).foregroundColor(Theme.info)
+            return Text(label).fontWeight(.semibold).foregroundColor(Theme.accent)
         case "Avatar":
             return Text(attrs["name"]?.string ?? label).fontWeight(.semibold)
         case "Rating":
             // Inside a sentence: the stars' mark, the score and its count, in the text's flow.
             let count = attrs["count"]?.string.map { Text(" (\($0))").foregroundColor(Theme.ink3) } ?? Text("")
-            return Text("\u{2605} ").foregroundColor(Theme.warn) + Text(attrs["value"]?.string ?? label).fontWeight(.semibold) + count
+            return Text("\u{2605} ").foregroundColor(Theme.star) + Text(attrs["value"]?.string ?? label).fontWeight(.semibold) + count
         default:
             return Text(label.isEmpty ? (attrs["label"]?.string ?? attrs["value"]?.string ?? "") : label)
         }

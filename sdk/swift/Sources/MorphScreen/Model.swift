@@ -73,6 +73,9 @@ public final class Answer {
     /// The finished answer as HTML (what a server would send).
     public var html: String { session.html }
 
+    /// A node's HTML so far (charts draw from it).
+    func nodeHTML(_ id: String, hidden: [Int] = []) -> String { session.nodeHTML(id, hidden: hidden) }
+
     func apply(_ ops: [Op]) {
         for op in ops {
             switch op {

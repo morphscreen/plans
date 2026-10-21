@@ -11,6 +11,8 @@ struct ColumnsLayout: Layout {
     /// The narrowest a cell may get; a row drops a column before cells get narrower.
     var minWidth: CGFloat
     var spacing: CGFloat = 12
+    /// Between rows, when it differs from the gap between cells (a gallery's captions need more).
+    var rowSpacing: CGFloat? = nil
 
     func rows(count: Int, width: CGFloat) -> [Range<Int>] {
         var per = max(1, perRow)
@@ -34,7 +36,7 @@ struct ColumnsLayout: Layout {
         for (k, row) in rows(count: subviews.count, width: width).enumerated() {
             let w = (width - spacing * CGFloat(row.count - 1)) / CGFloat(row.count)
             let h = row.map { subviews[$0].sizeThatFits(ProposedViewSize(width: w, height: nil)).height }.max() ?? 0
-            height += h + (k > 0 ? spacing : 0)
+            height += h + (k > 0 ? rowSpacing ?? spacing : 0)
         }
         return CGSize(width: width, height: height)
     }
@@ -47,7 +49,7 @@ struct ColumnsLayout: Layout {
             for (k, i) in row.enumerated() {
                 subviews[i].place(at: CGPoint(x: bounds.minX + CGFloat(k) * (w + spacing), y: y), proposal: ProposedViewSize(width: w, height: h))
             }
-            y += h + spacing
+            y += h + (rowSpacing ?? spacing)
         }
     }
 }
@@ -55,6 +57,8 @@ struct ColumnsLayout: Layout {
 /// Items left to right, wrapping to the next line.
 struct FlowLayout: Layout {
     var spacing: CGFloat = 8
+    /// Items centred on their line (buttons of different sizes) rather than at its top.
+    var centred = false
 
     /// An item's size: its natural width, but never wider than the row (a long
     /// one wraps inside itself instead of running past the edge).
@@ -82,17 +86,27 @@ struct FlowLayout: Layout {
     }
 
     func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
-        var x = bounds.minX, y = bounds.minY, line: CGFloat = 0
+        // Lines first, then each item centred on its line's height (a small button beside a large one).
+        var lines: [[(LayoutSubview, CGSize)]] = [[]]
+        var x = bounds.minX
         for s in subviews {
             let size = size(s, within: bounds.width)
             if x > bounds.minX && x + size.width > bounds.maxX {
-                y += line + spacing
+                lines.append([])
                 x = bounds.minX
-                line = 0
             }
-            s.place(at: CGPoint(x: x, y: y), proposal: ProposedViewSize(size))
+            lines[lines.count - 1].append((s, size))
             x += size.width + spacing
-            line = max(line, size.height)
+        }
+        var y = bounds.minY
+        for line in lines where !line.isEmpty {
+            let h = line.map(\.1.height).max() ?? 0
+            var x = bounds.minX
+            for (s, size) in line {
+                s.place(at: CGPoint(x: x, y: y + (centred ? (h - size.height) / 2 : 0)), proposal: ProposedViewSize(size))
+                x += size.width + spacing
+            }
+            y += h + spacing
         }
     }
 }
